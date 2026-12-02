@@ -13,6 +13,7 @@ The mod currently targets the Wargaming EU 2.4.2.1 client and provides:
 - one-, two-, three-, and four-row carousel layouts with automatic mode in the standard hangar and compatible Comp7, Comp7 Light, Frontline, Fun Random, and Last Stand hangars;
 - optional hiding of the Buy vehicle, Buy slot, and Restore vehicle cells;
 - a settings page through ModsSettingsAPI;
+- optional vehicle-name colors for Premium, reward, collectible, and researchable vehicles;
 - localization for all 24 EU client languages.
 
 No account credentials or statistics are sent to an external service.
@@ -21,14 +22,14 @@ No account credentials or statistics are sent to an external service.
 
 ## Download and install
 
-[Download the complete Hangar Carousel Plus 0.8.21 bundle](releases/0.8.21/Hangar_Carousel_Plus_0.8.21_complete.zip?raw=1)
+[Download the complete Hangar Carousel Plus 0.8.22 bundle](releases/0.8.22/Hangar_Carousel_Plus_0.8.22_complete.zip?raw=1)
 
 1. Close World of Tanks.
 2. Remove older `com.rcooler.hangar_carousel_plus_*.wotmod` files from `<game>\mods\<current-client-version>\`.
 3. Extract the ZIP directly into the World of Tanks root and allow it to merge the `mods` directory.
 4. Start the game.
 
-The bundle already contains HCP and all required dependencies in the standard `mods\<current-client-version>\` structure. Advanced users can also download the [standalone HCP file](releases/0.8.21/com.rcooler.hangar_carousel_plus_0.8.21.wotmod?raw=1). Checksums are stored in `SHA256SUMS.txt`, and bundled third-party components are documented in `THIRD_PARTY.md`.
+The bundle already contains HCP and all required dependencies in the standard `mods\<current-client-version>\` structure. Advanced users can also download the [standalone HCP file](releases/0.8.22/com.rcooler.hangar_carousel_plus_0.8.22.wotmod?raw=1). Checksums are stored in `SHA256SUMS.txt`, and bundled third-party components are documented in `THIRD_PARTY.md`.
 
 ## Requirements
 
@@ -43,7 +44,9 @@ The active configuration is stored at:
 <game>\mods\configs\RCooLeR\hangar_carousel_plus.json
 ```
 
-Use the ModsSettingsAPI page or edit `filters.enabled`, `cardStats`, `sorting`, and `actionCards`.
+Use the ModsSettingsAPI page or edit `filters.enabled`, `cardStats`, `sorting`, `actionCards`, and `nameColors`.
+
+In Mod Menu, open **Hangar Carousel Plus → Vehicle name colors**. Each category has its own checkbox and color picker; all are off by default. Changes apply immediately and are saved. Disabling a category restores the game's normal name color. Reward vehicles take precedence over collectible and Premium tags; the researchable category also includes fully researched ordinary vehicles. Coloring works even when card statistics are hidden. In JSON, each `nameColors` category (`premium`, `reward`, `collectible`, `researchable`) has `enabled` and a six-digit `#RRGGBB` `color`.
 
 The Random order sorting button shuffles the carousel; click it again to reshuffle. Filtering and normal refreshes retain the relative order. Newly acquired tanks enter at random positions. Returning from each battle reshuffles automatically while Random order is selected, and random sorting has no ascending/descending toggle. Configuration migration adds `random` to the available sorting options while preserving your other settings.
 

@@ -109,6 +109,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Carousel sorting behavioral tests failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Event presenter isolation tests failed.' }
 & $Python27 (Join-Path $repo 'tests\test_settings.py') $pythonSource
 if ($LASTEXITCODE -ne 0) { throw 'Settings template migration tests failed.' }
+& $Python27 (Join-Path $repo 'tests\test_name_colors.py') $pythonSource
+if ($LASTEXITCODE -ne 0) { throw 'Vehicle name color behavioral tests failed.' }
 if ($PreviewVersion) {
     $pythonText = $pythonText.Replace("MOD_VERSION = '$sourceVersion'", "MOD_VERSION = '$version'")
 }
@@ -150,6 +152,9 @@ $node = Get-Command node -ErrorAction SilentlyContinue
 if ($node) {
     & $node.Source (Join-Path $repo 'tests\test_native_carousels.js') $stage $profile.Version
     if ($LASTEXITCODE -ne 0) { throw 'Native carousel behavioral tests failed.' }
+    & $node.Source (Join-Path $repo 'tests\test_name_colors.js') `
+        (Join-Path $stage 'res\gui\gameface\mods\rcooler\hangar_carousel_plus\hangar_carousel_plus.js')
+    if ($LASTEXITCODE -ne 0) { throw 'Vehicle name color rendering tests failed.' }
 }
 else {
     Write-Warning 'Node.js not found; native JavaScript behavioral and syntax tests were skipped.'

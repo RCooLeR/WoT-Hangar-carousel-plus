@@ -117,7 +117,7 @@ for (const relative of bundles) {
     assert.deepStrictEqual(records.slice().sort((a, b) => compare(hcp, a, b)).map(v => v.id), expected);
   }
 
-  for (const anchor of ["vehicleCard-", "Card_content_", "FilterPopover_popover_", "FilterPopover_category_", "FilterPopover_scroll_"]) {
+  for (const anchor of ["vehicleCard-", "Card_content_", "Information_identifier_", "Information_text_", "FilterPopover_popover_", "FilterPopover_category_", "FilterPopover_scroll_"]) {
     assert(source.includes(anchor), `${relative}: DOM anchor changed: ${anchor}`);
   }
   process.stdout.write(`PASS ${relative}: syntax, 144 chunk cases, automatic rows, sorting, DOM anchors\n`);

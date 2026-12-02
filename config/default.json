@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "enabled": true,
   "filters": {
     "enabled": [
@@ -46,6 +46,12 @@
     "hideBuyTank": false,
     "hideBuySlot": false,
     "hideRestoreTank": false
+  },
+  "nameColors": {
+    "premium": { "enabled": false, "color": "#FFD700" },
+    "reward": { "enabled": false, "color": "#C58CFF" },
+    "collectible": { "enabled": false, "color": "#7FC8FF" },
+    "researchable": { "enabled": false, "color": "#FFFFFF" }
   },
   "debug": false
 }

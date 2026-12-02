@@ -1,3 +1,10 @@
+# 0.8.22 — 2026-12-02
+
+- Add independent vehicle-name color checkboxes and color pickers for Premium, reward, collectible, and researchable vehicles in the existing settings page (issue #6), localized in all 24 supported languages.
+- Keep recoloring off by default, preserve existing configuration, and apply colors independently of card statistics. Disabling a category restores native text styling, including on recycled carousel cards.
+- Give reward tags precedence over Premium tags, normalize native picker RGB values, and preserve unrelated settings when applying a partial settings update.
+- Read inline color priority without the browser-only `getPropertyPriority` method, which Gameface does not expose.
+
 # 0.8.21 — 2026-12-02
 
 - Add compatibility with World of Tanks EU 2.4.2.1 #1011.

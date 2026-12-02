@@ -17,6 +17,10 @@ class Templates(object):
     createEmpty = createLabel
 
     @staticmethod
+    def createColorChoice(label, key, value, *args):
+        return {'varName': key, 'value': value.lstrip('#')}
+
+    @staticmethod
     def createCheckbox(label, key, value, *args):
         return {'varName': key, 'value': value}
 
@@ -34,8 +38,10 @@ class SettingsTest(unittest.TestCase):
         with open(SOURCE_PATH, 'rb') as source:
             tree = ast.parse(source.read(), SOURCE_PATH)
         functions = set(('_register_settings', '_settings_filter_enabled',
-                         '_sort_mode', '_sort_descending', '_carousel_rows', '_carousel_auto'))
-        constants = set(('FILTER_ORDER', 'SORT_ORDER', 'SETTINGS_RANDOM_SORT_OPTIONS'))
+                         '_sort_mode', '_sort_descending', '_carousel_rows', '_carousel_auto',
+                         '_name_color_config', '_normalize_name_color'))
+        constants = set(('FILTER_ORDER', 'SORT_ORDER', 'SETTINGS_RANDOM_SORT_OPTIONS',
+                         'NAME_COLOR_CATEGORIES', 'DEFAULT_CONFIG'))
         body = [node for node in tree.body if
                 (isinstance(node, ast.FunctionDef) and node.name in functions) or
                 (isinstance(node, ast.Assign) and any(
@@ -57,7 +63,9 @@ class SettingsTest(unittest.TestCase):
                                'cardStats': {'enabled': False, 'minimumBattles': 37},
                                'sorting': {'enabled': False},
                                'actionCards': {'hideBuyTank': True, 'hideBuySlot': True,
-                                               'hideRestoreTank': True}},
+                                               'hideRestoreTank': True},
+                               'nameColors': {'reward': {'enabled': True, 'color': '#123abc'},
+                                              'premium': {'enabled': False, 'color': '#000000'}}},
                     'RUNTIME_STATE': {'sortMode': 'random', 'sortDescending': False,
                                       'carouselRows': 3, 'carouselRowsMode': 'auto' if auto else 'manual'},
                     '_settings_labels': lambda: collections.defaultdict(lambda: 'label'),
@@ -69,14 +77,18 @@ class SettingsTest(unittest.TestCase):
                 ns['_register_settings']()
                 linkage, template, callback = captured[-1]
                 self.assertEqual('com.rcooler.hangar_carousel_plus', linkage)
-                self.assertGreater(template['settingsVersion'], 2)
+                self.assertGreater(template['settingsVersion'], 3)
                 self.assertFalse(template['enabled'])
                 controls = dict((x['varName'], x) for x in template['column1'] + template['column2']
                                 if 'varName' in x)
                 expected = {'minimumBattles': 37, 'cardStatsEnabled': False,
                             'carouselRows': 0 if auto else 3, 'sortingEnabled': False,
                             'sortMode': ns['SORT_ORDER'].index('random'), 'sortDescending': False,
-                            'hideBuyTank': True, 'hideBuySlot': True, 'hideRestoreTank': True}
+                            'hideBuyTank': True, 'hideBuySlot': True, 'hideRestoreTank': True,
+                            'nameColor_rewardEnabled': True, 'nameColor_reward': '123ABC',
+                            'nameColor_premiumEnabled': False, 'nameColor_premium': '000000',
+                            'nameColor_collectibleEnabled': False, 'nameColor_collectible': '7FC8FF',
+                            'nameColor_researchableEnabled': False, 'nameColor_researchable': 'FFFFFF'}
                 for key, value in expected.items():
                     self.assertEqual(value, controls[key]['value'], key)
                 for key in ns['FILTER_ORDER']:

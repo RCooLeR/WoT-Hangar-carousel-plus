@@ -204,6 +204,7 @@ let lastStatsDiagnostic = "";
 let scheduled = false;
 let renderTimer = null;
 let tooltipElement = null;
+const originalNameColors = new WeakMap();
 
 function unwrap(value) {
   if (value && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, "value")) {
@@ -266,6 +267,7 @@ function scheduleRender() {
       applyActionCardsVisibility();
       renderNativeFilterPanel();
       renderCardStats();
+      renderVehicleNameColors();
     });
   }, 40);
 }
@@ -413,6 +415,34 @@ function renderCardStats() {
   if (diagnostic !== lastStatsDiagnostic) {
     lastStatsDiagnostic = diagnostic;
     debugLog(`cards/matched/visible/stats: ${diagnostic}; sample: ${sampleText}`);
+  }
+}
+
+function renderVehicleNameColors() {
+  const cards = document.querySelectorAll(`[data-test-id^="${CARD_PREFIX}"]`);
+  for (const card of cards) {
+    const id = card.getAttribute("data-test-id").slice(CARD_PREFIX.length);
+    // Information_text also styles the tier; scope this to the name identifier.
+    const name = card.querySelector('[class*="Information_identifier_"] > [class*="Information_text_"]');
+    if (!name) continue;
+    const color = state.enabled ? state.nameColors?.[id] : null;
+    if (typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color)) {
+      if (!originalNameColors.has(name)) {
+        // Gameface exposes getPropertyValue but not getPropertyPriority.
+        // Read priority from the inline declaration without touching other styles.
+        const inlineStyle = name.getAttribute("style") || "";
+        originalNameColors.set(name, {
+          color: name.style.getPropertyValue("color"),
+          priority: /(?:^|;)\s*color\s*:[^;]*!\s*important\s*(?:;|$)/i.test(inlineStyle) ? "important" : ""
+        });
+      }
+      name.style.setProperty("color", color, "important");
+    } else if (originalNameColors.has(name)) {
+      const original = originalNameColors.get(name);
+      if (original.color) name.style.setProperty("color", original.color, original.priority);
+      else name.style.removeProperty("color");
+      originalNameColors.delete(name);
+    }
   }
 }
 

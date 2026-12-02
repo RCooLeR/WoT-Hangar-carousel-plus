@@ -166,7 +166,7 @@ class SortingTest(unittest.TestCase):
             'cardStats': {'minimumBattles': 17}}
         result = self.ns['_migrate_config'](copy.deepcopy(config))
         expected = copy.deepcopy(config)
-        expected['schemaVersion'] = 7
+        expected['schemaVersion'] = 8
         expected['sorting']['options'].append('random')
         self.assertEqual(expected, result)
         self.assertEqual(expected, self.ns['_migrate_config'](result))

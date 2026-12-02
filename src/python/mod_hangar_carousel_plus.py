@@ -35,7 +35,7 @@ from skeletons.gui.shared import IItemsCache
 
 
 MOD_ID = 'hangar_carousel_plus'
-MOD_VERSION = '0.8.21'
+MOD_VERSION = '0.8.22'
 PLAYLIST_ID_PREFIX = 'rcooler_hcp_'
 CONFIG_PATH = os.path.join('mods', 'configs', 'RCooLeR', 'hangar_carousel_plus.json')
 RUNTIME_PATH = os.path.join('mods', 'configs', 'RCooLeR', 'hangar_carousel_plus.runtime.json')
@@ -50,7 +50,7 @@ TOOLTIP_CSS_URL = 'coui://gui/gameface/mods/rcooler/hangar_carousel_plus/hangar_
 LOGGER = logging.getLogger('HangarCarouselPlus')
 
 DEFAULT_CONFIG = {
-    'schemaVersion': 7,
+    'schemaVersion': 8,
     'enabled': True,
     'filters': {
         'enabled': [
@@ -79,8 +79,16 @@ DEFAULT_CONFIG = {
         'hideBuySlot': False,
         'hideRestoreTank': False
     },
+    'nameColors': {
+        'premium': {'enabled': False, 'color': '#FFD700'},
+        'reward': {'enabled': False, 'color': '#C58CFF'},
+        'collectible': {'enabled': False, 'color': '#7FC8FF'},
+        'researchable': {'enabled': False, 'color': '#FFFFFF'}
+    },
     'debug': False
 }
+
+NAME_COLOR_CATEGORIES = ('premium', 'reward', 'collectible', 'researchable')
 
 FILTER_ORDER = (
     'all', 'field_mod_incomplete', 'crew_not_maxed', 'non_elite',
@@ -185,7 +193,7 @@ def _migrate_config(loaded):
         if 'random' not in options:
             options.append('random')
         sorting['options'] = options
-    loaded['schemaVersion'] = 7
+    loaded['schemaVersion'] = 8
     return loaded
 
 
@@ -585,6 +593,55 @@ def _reward_special(vehicle):
         return False
 
 
+def _normalize_name_color(value, fallback):
+    if isinstance(value, basestring):
+        value = value.strip()
+        if value.startswith('#'):
+            value = value[1:]
+        if 1 <= len(value) <= 6 and all(char in '0123456789abcdefABCDEF' for char in value):
+            # ModsSettingsAPI's native picker can omit leading zeroes.
+            return '#' + value.upper().zfill(6)
+    return fallback
+
+
+def _name_color_config(category):
+    default = DEFAULT_CONFIG['nameColors'][category]
+    configured = CONFIG.get('nameColors', {})
+    value = configured.get(category, {}) if isinstance(configured, dict) else {}
+    if not isinstance(value, dict):
+        value = {}
+    return {
+        'enabled': bool(value.get('enabled', default['enabled'])),
+        'color': _normalize_name_color(value.get('color'), default['color'])
+    }
+
+
+def _vehicle_name_color_category(vehicle):
+    # Reward vehicles can also carry the premium tag. Choose the category
+    # before checking its toggle so disabling rewards restores native colors.
+    if vehicle.isSpecial:
+        return 'reward'
+    if vehicle.isCollectible:
+        return 'collectible'
+    if vehicle.isPremium:
+        return 'premium'
+    return 'researchable'
+
+
+def _build_name_colors(vehicles):
+    if not CONFIG.get('enabled', True):
+        return {}
+    colors = dict((category, _name_color_config(category)) for category in NAME_COLOR_CATEGORIES)
+    if not any(value['enabled'] for value in colors.values()):
+        return {}
+    result = {}
+    for vehicle in vehicles:
+        color = colors[_vehicle_name_color_category(vehicle)]
+        if color['enabled']:
+            result[str(vehicle.intCD)] = color['color']
+    return result
+
+
 def _not_ready(vehicle):
     try:
         return bool(vehicle.isBroken or not vehicle.isCrewFull or not vehicle.isAmmoFull)
@@ -968,6 +1025,7 @@ def _build_payload():
         'filters': filters,
         'stats': stats,
         'statsConfig': stats_config,
+        'nameColors': _build_name_colors(values),
         'sorting': {
             'enabled': bool(CONFIG.get('sorting', {}).get('enabled', True)),
             'options': [key for key in SORT_ORDER
@@ -1500,6 +1558,64 @@ SETTINGS_BATTLE_PASS_SORT_OPTIONS = {
 }
 
 
+SETTINGS_NAME_COLOR_KEYS = (
+    'nameColors', 'nameColor_premium', 'nameColor_reward',
+    'nameColor_collectible', 'nameColor_researchable', 'nameColor_color'
+)
+SETTINGS_NAME_COLOR_TEXT = {
+    'en': (u'Vehicle name colors', u'Premium vehicles', u'Reward vehicles',
+           u'Collectible vehicles', u'Researchable vehicles', u'Color'),
+    'ru': (u'Цвета названий техники', u'Премиум техника', u'Наградная техника',
+           u'Коллекционная техника', u'Исследуемая техника', u'Цвет'),
+    'uk': (u'Кольори назв техніки', u'Преміум техніка', u'Нагородна техніка',
+           u'Колекційна техніка', u'Досліджувана техніка', u'Колір'),
+    'bg': (u'Цветове на имената на машините', u'Премиум машини', u'Наградни машини',
+           u'Колекционерски машини', u'Изследваеми машини', u'Цвят'),
+    'cs': (u'Barvy názvů vozidel', u'Prémiová vozidla', u'Vozidla za odměnu',
+           u'Sběratelská vozidla', u'Vyzkoumatelná vozidla', u'Barva'),
+    'da': (u'Farver på køretøjsnavne', u'Premium-køretøjer', u'Belønningskøretøjer',
+           u'Samlerkøretøjer', u'Køretøjer til forskning', u'Farve'),
+    'de': (u'Farben der Fahrzeugnamen', u'Premiumfahrzeuge', u'Belohnungsfahrzeuge',
+           u'Sammlerfahrzeuge', u'Erforschbare Fahrzeuge', u'Farbe'),
+    'el': (u'Χρώματα ονομάτων οχημάτων', u'Οχήματα Premium', u'Οχήματα ανταμοιβής',
+           u'Συλλεκτικά οχήματα', u'Ερευνήσιμα οχήματα', u'Χρώμα'),
+    'es': (u'Colores de nombres de vehículos', u'Vehículos premium', u'Vehículos de recompensa',
+           u'Vehículos de coleccionista', u'Vehículos investigables', u'Color'),
+    'fi': (u'Ajoneuvojen nimien värit', u'Premium-ajoneuvot', u'Palkintoajoneuvot',
+           u'Keräilyajoneuvot', u'Tutkittavat ajoneuvot', u'Väri'),
+    'fr': (u'Couleurs des noms des véhicules', u'Véhicules premium', u'Véhicules de récompense',
+           u'Véhicules de collection', u'Véhicules à rechercher', u'Couleur'),
+    'hr': (u'Boje naziva vozila', u'Premium vozila', u'Nagradna vozila',
+           u'Kolekcionarska vozila', u'Vozila za istraživanje', u'Boja'),
+    'hu': (u'Járműnevek színei', u'Prémium járművek', u'Jutalomjárművek',
+           u'Gyűjtői járművek', u'Kifejleszthető járművek', u'Szín'),
+    'it': (u'Colori dei nomi dei veicoli', u'Veicoli Premium', u'Veicoli ricompensa',
+           u'Veicoli da collezione', u'Veicoli ricercabili', u'Colore'),
+    'lt': (u'Transporto priemonių pavadinimų spalvos', u'Premium transporto priemonės',
+           u'Atlygio transporto priemonės', u'Kolekcinės transporto priemonės',
+           u'Tiriamos transporto priemonės', u'Spalva'),
+    'lv': (u'Transportlīdzekļu nosaukumu krāsas', u'Premium transportlīdzekļi',
+           u'Balvu transportlīdzekļi', u'Kolekcionāru transportlīdzekļi',
+           u'Izpētāmie transportlīdzekļi', u'Krāsa'),
+    'nl': (u'Kleuren van voertuignamen', u'Premiumvoertuigen', u'Beloningsvoertuigen',
+           u'Verzamelvoertuigen', u'Onderzoekbare voertuigen', u'Kleur'),
+    'no': (u'Farger på kjøretøynavn', u'Premiumkjøretøy', u'Belønningskjøretøy',
+           u'Samlerkjøretøy', u'Kjøretøy som kan forskes på', u'Farge'),
+    'pl': (u'Kolory nazw pojazdów', u'Pojazdy premium', u'Pojazdy-nagrody',
+           u'Pojazdy kolekcjonerskie', u'Pojazdy do zbadania', u'Kolor'),
+    'pt': (u'Cores dos nomes dos veículos', u'Veículos Premium', u'Veículos de recompensa',
+           u'Veículos de colecionador', u'Veículos pesquisáveis', u'Cor'),
+    'ro': (u'Culorile numelor vehiculelor', u'Vehicule premium', u'Vehicule recompensă',
+           u'Vehicule de colecție', u'Vehicule de cercetat', u'Culoare'),
+    'sr': (u'Boje naziva vozila', u'Premijum vozila', u'Nagradna vozila',
+           u'Kolekcionarska vozila', u'Vozila za istraživanje', u'Boja'),
+    'sv': (u'Färger på fordonsnamn', u'Premiumfordon', u'Belöningsfordon',
+           u'Samlarfordon', u'Forskningsbara fordon', u'Färg'),
+    'tr': (u'Araç adı renkleri', u'Premium araçlar', u'Ödül araçları',
+           u'Koleksiyon araçları', u'Araştırılabilir araçlar', u'Renk'),
+}
+
+
 def _settings_language():
     language = (getClientLanguage() or 'en').lower().replace('-', '_')
     language = {
@@ -1515,6 +1631,8 @@ def _settings_labels():
     result.update(SETTINGS_TEXT.get(language, {}))
     if language in SETTINGS_VISIBLE_I18N:
         result.update(dict(zip(SETTINGS_VISIBLE_KEYS, SETTINGS_VISIBLE_I18N[language])))
+    result.update(dict(zip(SETTINGS_NAME_COLOR_KEYS, SETTINGS_NAME_COLOR_TEXT.get(
+        language, SETTINGS_NAME_COLOR_TEXT['en']))))
     return result
 
 
@@ -1608,12 +1726,19 @@ def _register_settings():
             templates.createCheckbox(text['hideRestoreTank'], 'hideRestoreTank',
                                      bool(CONFIG.get('actionCards', {}).get('hideRestoreTank', False)))
         ]
+        column2.extend([templates.createEmpty(8), templates.createLabel(text['nameColors'])])
+        for category in NAME_COLOR_CATEGORIES:
+            color = _name_color_config(category)
+            column2.append(templates.createCheckbox(
+                text['nameColor_' + category], 'nameColor_' + category + 'Enabled', color['enabled']))
+            column2.append(templates.createColorChoice(
+                text['nameColor_color'], 'nameColor_' + category, color['color']))
         template = {
             'modDisplayName': u'Hangar Carousel Plus',
-            # Random sorting changes the dropdown structure. A version bump
+            # New controls change the template structure. A version bump
             # replaces Mod Menu's cached template; all values above are seeded
             # from the user's current CONFIG/RUNTIME_STATE, not factory defaults.
-            'settingsVersion': 3,
+            'settingsVersion': 4,
             'enabled': bool(CONFIG.get('enabled', True)),
             'column1': column1,
             'column2': column2
@@ -1636,14 +1761,24 @@ def _on_settings_changed(linkage, settings):
             if filter_id != 'all' and bool(settings.get('filter_' + filter_id, _settings_filter_enabled(filter_id))):
                 enabled_filters.append(filter_id)
         CONFIG.setdefault('filters', {})['enabled'] = enabled_filters
-        CONFIG.setdefault('cardStats', {})['enabled'] = bool(settings.get('cardStatsEnabled', True))
-        CONFIG['cardStats']['minimumBattles'] = max(0, int(settings.get('minimumBattles', 1)))
-        CONFIG.setdefault('sorting', {})['enabled'] = bool(settings.get('sortingEnabled', True))
-        CONFIG['sorting']['descending'] = bool(settings.get('sortDescending', True))
+        stats = CONFIG.setdefault('cardStats', {})
+        stats['enabled'] = bool(settings.get('cardStatsEnabled', stats.get('enabled', True)))
+        stats['minimumBattles'] = max(0, int(settings.get('minimumBattles', stats.get('minimumBattles', 1))))
+        sorting = CONFIG.setdefault('sorting', {})
+        sorting['enabled'] = bool(settings.get('sortingEnabled', sorting.get('enabled', True)))
+        sorting['descending'] = bool(settings.get('sortDescending', _sort_descending()))
         actions = CONFIG.setdefault('actionCards', {})
-        actions['hideBuyTank'] = bool(settings.get('hideBuyTank', False))
-        actions['hideBuySlot'] = bool(settings.get('hideBuySlot', False))
-        actions['hideRestoreTank'] = bool(settings.get('hideRestoreTank', False))
+        actions['hideBuyTank'] = bool(settings.get('hideBuyTank', actions.get('hideBuyTank', False)))
+        actions['hideBuySlot'] = bool(settings.get('hideBuySlot', actions.get('hideBuySlot', False)))
+        actions['hideRestoreTank'] = bool(settings.get('hideRestoreTank', actions.get('hideRestoreTank', False)))
+        name_colors = {}
+        for category in NAME_COLOR_CATEGORIES:
+            current = _name_color_config(category)
+            name_colors[category] = {
+                'enabled': bool(settings.get('nameColor_' + category + 'Enabled', current['enabled'])),
+                'color': _normalize_name_color(settings.get('nameColor_' + category), current['color'])
+            }
+        CONFIG['nameColors'] = name_colors
         requested_sort = int(settings.get('sortMode', SORT_ORDER.index(_sort_mode())))
         requested_sort = max(0, min(len(SORT_ORDER) - 1, requested_sort))
         CONFIG['sorting']['default'] = SORT_ORDER[requested_sort]
@@ -1656,8 +1791,10 @@ def _on_settings_changed(linkage, settings):
             ACTIVE_FILTERS.clear()
         RUNTIME_STATE['activeFilters'] = sorted(ACTIVE_FILTERS)
         _save_runtime()
-        _set_sorting(SORT_ORDER[requested_sort], bool(settings.get('sortDescending', True)))
-        _set_carousel_rows(int(settings.get('carouselRows', 0)))
+        _set_sorting(SORT_ORDER[requested_sort], sorting['descending'])
+        current_rows = 0 if _carousel_auto() else (_carousel_rows() or 2)
+        _set_carousel_rows(int(settings.get('carouselRows', current_rows)))
+        _invalidate_render_cache()
         _refresh_native_vehicle_model()
         for model in list(MODELS):
             model.refresh()
