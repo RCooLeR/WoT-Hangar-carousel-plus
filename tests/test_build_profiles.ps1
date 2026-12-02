@@ -60,6 +60,11 @@ try {
     if (Test-Path -LiteralPath (Join-Path $scratch 'patched.js')) {
         throw 'Unreviewed 2.4.2.0 source unexpectedly produced a patched output.'
     }
+    [IO.File]::WriteAllText((Join-Path $scratch 'version.xml'), '<root><version>2.4.2.1 #1011</version></root>')
+    Expect-Failure { & (Join-Path $repo 'tools/patch-native-carousel.ps1') -GameRoot $scratch -OutputPath (Join-Path $scratch 'patched.js') } 'Unsupported standard hangar bundle'
+    if (Test-Path -LiteralPath (Join-Path $scratch 'patched.js')) {
+        throw 'Unreviewed 2.4.2.1 source unexpectedly produced a patched output.'
+    }
     $packagePath = Join-Path $scratch 'stale-event.wotmod'
     $zip = [IO.Compression.ZipFile]::Open($packagePath, [IO.Compression.ZipArchiveMode]::Create)
     try {
@@ -67,7 +72,7 @@ try {
     }
     finally { $zip.Dispose() }
     Expect-Failure { & (Join-Path $repo 'tools/validate.ps1') -PackagePath $packagePath -GameRoot $scratch } 'Unexpected Black Signal resources'
-    Write-Output 'Passed 10 build-profile safety checks.'
+    Write-Output 'Passed 11 build-profile safety checks.'
 }
 finally {
     $resolved = (Resolve-Path -LiteralPath $scratch).Path

@@ -1,3 +1,10 @@
+# 0.8.21 — 2026-12-02
+
+- Add compatibility with World of Tanks EU 2.4.2.1 #1011.
+- Rebuild the six supported native carousels and vehicle tooltip for the updated client resources.
+- Preserve the client's new free-XP-reserve filter alongside HCP filters, sorting, statistics and row controls.
+- Keep existing user configuration and runtime settings.
+
 # 0.8.20 — 2026-11-25
 
 - Add compatibility with World of Tanks EU 2.4.2.0 #1000.
