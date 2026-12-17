@@ -1,3 +1,8 @@
+# 0.8.23 — 2026-12-17
+
+- Support WoT EU 2.4.2.2 #1018. Rebuild the standard hangar, five event carousels and vehicle tooltip from the updated client.
+- Preserve existing filters, sorting, row settings and vehicle name colors.
+
 # 0.8.22 — 2026-12-02
 
 - Add independent vehicle-name color checkboxes and color pickers for Premium, reward, collectible, and researchable vehicles in the existing settings page (issue #6), localized in all 24 supported languages.

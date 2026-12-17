@@ -4,16 +4,16 @@
 
 ## Compatibility boundary
 
-Hangar Carousel Plus currently targets the Wargaming EU 2.4.2.1 client. Its Python APIs, generated models, DOM hooks, and version-locked native Gameface bundle substitutions are private game interfaces. Rebuild and test the mod after every World of Tanks update.
+Hangar Carousel Plus targets [Wargaming EU 2.4.2.2 #1018](docs/compatibility-2.4.2.2.md). Its Python APIs, generated models, DOM hooks, and version-locked native Gameface bundle substitutions are private game interfaces. Rebuild and test the mod after every World of Tanks update.
 
 The native carousel and tooltip patches are protected by source checksums and exact replacement counts. The build stops when the installed client resources do not match the supported version. Patched client resources are generated locally; no original Wargaming bundle is committed to this repository.
 
-Reviewed source hashes live in `tools/client-profiles.json`. Older profiles are retained for reproducibility, while 2.4.2.1 is the current stable release profile. `tools/check-client-api.py` also checks bytecode fingerprints for the exact private models and presenter methods HCP patches, without importing or executing client code.
+Reviewed source hashes live in `tools/client-profiles.json`. Older profiles are retained for reproducibility, while 2.4.2.2 is the current stable release profile. `tools/check-client-api.py` also checks bytecode fingerprints for the exact private models and presenter methods HCP patches, without importing or executing client code.
 
 ## Prerequisites
 
 - Windows PowerShell 5.1 or PowerShell 7;
-- a local World of Tanks Wargaming EU 2.4.2.1 installation;
+- a local World of Tanks Wargaming EU installation matching the target profile;
 - enough network access for the first build to download the official Python 2.7.18 MSI.
 
 When `-Python27` is not supplied, `tools/bootstrap-python27.ps1` verifies and extracts the official MSI into the local `.tools/` directory. It does not install Python system-wide.
@@ -35,8 +35,8 @@ The default game root is declared in `tools/build.ps1`. Override it for another 
 The package is written to:
 
 ```text
-dist\com.rcooler.hangar_carousel_plus_0.8.21.wotmod
-dist\Hangar_Carousel_Plus_0.8.21_complete.zip
+dist\com.rcooler.hangar_carousel_plus_0.8.23.wotmod
+dist\Hangar_Carousel_Plus_0.8.23_complete.zip
 ```
 
 Build and install in one step:
@@ -49,17 +49,17 @@ The installer backs up an existing HCP package before replacement. It preserves 
 
 ## Pre-release compatibility builds
 
-Build a candidate against a reconstructed or separate client tree:
+Build the candidate against the installed or staged EU 2.4.2.2 #1018 client.
 
 ```powershell
-.\tools\build.ps1 -GameRoot '<staged-client-root>' -PreviewVersion '0.8.15-rc.1'
+.\tools\build.ps1 -GameRoot '<client-root>' -PreviewVersion '0.8.23-rc.1'
 ```
 
 This writes generated metadata, Python bytecode, native patches, standalone mod, complete dependency ZIP, and checksums into separate paths:
 
 ```text
-build\preview\<client-version>\0.8.15-rc.1\
-dist\preview\<client-version>\0.8.15-rc.1\
+build\preview\2.4.2.2\0.8.23-rc.1\
+dist\preview\2.4.2.2\0.8.23-rc.1\
 ```
 
 Tracked `meta.xml`, runtime source version, README download links, and stable artifacts are unchanged. Preview builds reject `-Install`; profiles marked `previewOnly` also reject stable builds. `-OutputDirectory` may redirect artifacts but cannot target the stable `dist` root or `releases` tree for a preview. Do not distribute a candidate built against one client profile as a package for another profile.

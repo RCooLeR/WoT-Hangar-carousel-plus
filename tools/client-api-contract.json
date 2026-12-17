@@ -6,7 +6,8 @@
     "2.4.0.1 #952",
     "2.4.1.0 #974",
     "2.4.2.0 #1000",
-    "2.4.2.1 #1011"
+    "2.4.2.1 #1011",
+    "2.4.2.2 #1018"
   ],
   "nodes": {
     "gui/impl/gen/view_models/views/lobby/hangar/sub_views/vehicle_filter_model.pyc": {
